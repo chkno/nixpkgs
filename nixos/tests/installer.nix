@@ -685,6 +685,65 @@ in {
     '';
   };
 
+  bcachefsSimple = makeInstallerTest "bcachefs-simple" {
+    extraInstallerConfig = {
+      boot.supportedFilesystems = [ "bcachefs" ];
+    };
+
+    extraConfig = ''
+      boot.supportedFilesystems = [ "bcachefs" ];
+    '';
+
+    createPartitions = ''
+      machine.succeed(
+          "sgdisk -Z /dev/vda",
+          "sgdisk -n 1:0:+1M -N 2 -t 1:ef02 -t 2:8304 -c 2:root /dev/vda",
+          "mkfs.bcachefs -L root /dev/vda2",
+          "mount -t bcachefs /dev/vda2 /mnt",
+      )
+    '';
+  };
+
+  # Due to #32279, we cannot use this test yet
+#  bcachefsEncrypted = makeInstallerTest "bcachefs-encrypted" {
+#    extraInstallerConfig = {
+#      boot.supportedFilesystems = [ "bcachefs" ];
+#    };
+
+#    extraConfig = ''
+#      boot.supportedFilesystems = [ "bcachefs" ];
+#    '';
+
+#    createPartitions = ''
+#      machine.succeed(
+#          "sgdisk -Z /dev/vda",
+#          "sgdisk -n 1:0:+1M -N 2 -t 1:ef02 -t 2:8304 -c 2:root /dev/vda",
+#          "echo password | mkfs.bcachefs -L root --encrypted /dev/vda2",
+#          "echo password | bcachefs unlock /dev/vda2",
+#          "mount -t bcachefs /dev/vda2 /mnt",
+#      )
+#    '';
+#  };
+
+  bcachefsMulti = makeInstallerTest "bcachefs-multi" {
+    extraInstallerConfig = {
+      boot.supportedFilesystems = [ "bcachefs" ];
+    };
+
+    extraConfig = ''
+      boot.supportedFilesystems = [ "bcachefs" ];
+    '';
+
+    createPartitions = ''
+      machine.succeed(
+          "sgdisk -Z /dev/vda",
+          "sgdisk -n 1:0:+1M -n 2:0:+100M -n 3:0:+200M -N 4 -t 1:ef02 -t 2:8304 -t 3:8304 -t 4:8304 -c 2:root -c 3:root -c 4:root /dev/vda",
+          "mkfs.bcachefs -L root --metadata_replicas 2 /dev/vda2 /dev/vda3 /dev/vda4",
+          "mount -t bcachefs /dev/vda2:/dev/vda3:/dev/vda4 /mnt",
+      )
+    '';
+  };
+
   # Test a basic install using GRUB 1.
   grub1 = makeInstallerTest "grub1" rec {
     createPartitions = ''
