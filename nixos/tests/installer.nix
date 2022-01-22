@@ -737,9 +737,9 @@ in {
     createPartitions = ''
       machine.succeed(
           "sgdisk -Z /dev/vda",
-          "sgdisk -n 1:0:+1M -n 2:0:+100M -n 3:0:+200M -N 4 -t 1:ef02 -t 2:8304 -t 3:8304 -t 4:8304 -c 2:root -c 3:root -c 4:root /dev/vda",
-          "mkfs.bcachefs -L root --metadata_replicas 2 /dev/vda2 /dev/vda3 /dev/vda4",
-          "mount -t bcachefs /dev/vda2:/dev/vda3:/dev/vda4 /mnt",
+          "sgdisk -n 1:0:+1M -n 2:0:+100M -n 3:0:+200M -N 4 -t 1:ef02 -t 2:8304 -t 3:8304 -c 2:root -c 3:root /dev/vda",
+          "bcachefs format /dev/vda{2,3} --foreground_target /dev/vda2 --promote-target /dev/vda2 --background_target /dev/vda3",
+          "mount -t bcachefs /dev/vda2:/dev/vda3 /mnt",
       )
     '';
   };
