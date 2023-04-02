@@ -1761,6 +1761,12 @@ self: super: {
   # https://github.com/jgm/pandoc/issues/7163
   pandoc = dontCheck super.pandoc;
 
+  pandoc_3_1_1 = doJailbreak (super.pandoc_3_1_1.overrideScope (final: prev: {
+    gridtables = final.gridtables_0_1_0_0;
+    pandoc-types = final.pandoc-types_1_23;
+  }));
+  string-qq = doJailbreak super.string-qq;
+
   # * doctests don't work without cabal
   #   https://github.com/noinia/hgeometry/issues/132
   # * Too strict version bound on vector-builder
