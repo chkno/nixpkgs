@@ -141,7 +141,7 @@ let
             # Create a writable copy/snapshot of the store image.
             ${qemu}/bin/qemu-img create -f qcow2 -F qcow2 -b ${storeImage}/nixos.qcow2 "$TMPDIR"/store.img
           ''
-          else ''
+          else (lib.optionalString cfg.lateNixStoreImageCreation ''
             (
               cd ${builtins.storeDir}
               ${hostPkgs.erofs-utils}/bin/mkfs.erofs \
@@ -159,7 +159,7 @@ let
                 . \
                 </dev/null >/dev/null
             )
-          ''
+          '')
         )
       }
 
@@ -757,6 +757,29 @@ in
         '';
       };
 
+    virtualisation.lateNixStoreImageCreation =
+      mkOption {
+        type = types.bool;
+        default = true;
+        description = lib.mdDoc ''
+          When useNixStoreImage is in use, lateNixStoreImageCreation controls
+          when the image is created.
+
+          When false, the store image is created as a normal Nix derivation dependency
+          in the normal Nix build sandbox.  The image lives in the host's Nix store.
+          Advantage: Fast VM startup & less I/O when running the same VM multiple times.
+
+          When true, the store image is created later, at VM execution time.
+          The store image lives in the VM temporary directory.  A new image is built
+          each time the VM starts.
+          Advantage: Uses less space in the host's Nix store.
+
+          Defaults to true so that NixOS tests running on the pubilc Hydra build servers
+          don't generate a continuous stream of large nix store images that wastefully
+          duplicate data in the long-lived public binary cache.
+        '';
+      };
+
     virtualisation.mountHostNixStore =
       mkOption {
         type = types.bool;
@@ -1111,7 +1134,10 @@ in
       }])
       (mkIf cfg.useNixStoreImage [{
         name = "nix-store";
-        file = ''"$TMPDIR"/store.img'';
+        file = if cfg.writableStore || cfg.lateNixStoreImageCreation then
+          ''"$TMPDIR"/store.img''
+        else
+          storeImage;
         deviceExtraOpts.bootindex = "2";
         driveExtraOpts.format = if cfg.writableStore then "qcow2" else "raw";
       }])
